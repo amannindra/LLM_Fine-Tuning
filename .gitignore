@@ -32,5 +32,10 @@ Testcases
 /merged_adapters/
 /merged_adapters_new/
 /merged_adapters_new2/
+/merge/merged_adapters/model.safetensors
+/merge/merged_adapters_new/model-00001-of-00002.safetensors
+/merge/merged_adapters_new/model-00002-of-00002.safetensors
+/merge/merged_adapters_new2/model-00001-of-00002.safetensors
+/merge/merged_adapters_new2/model-00002-of-00002.safetensors
 
 

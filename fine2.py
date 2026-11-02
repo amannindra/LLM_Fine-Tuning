@@ -1,7 +1,7 @@
 from time import perf_counter
 start = perf_counter()
 from datasets import Dataset
-
+import sys
 
 import torch
 
@@ -135,12 +135,20 @@ device = torch.device("cuda")
 
 tokenizer = AutoTokenizer.from_pretrained(model_name)
 
-processor = AutoProcessor.from_pretrained(model_name)
+# processor = AutoProcessor.from_pretrained(model_name)
 model = AutoModelForCausalLM.from_pretrained(
     model_name,
     dtype=torch.bfloat16,
     device_map="auto" 
 )
+
+for name, param in model.named_parameters():
+    print(f"Layer: {name} | Shape: {param.shape} | Requires_grad: {param.requires_grad}")
+
+
+
+
+sys.exit()
 
 config = LoraConfig(
     r=16,
