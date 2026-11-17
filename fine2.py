@@ -71,10 +71,7 @@ new_dict = []
 
 # print("context::::::::",type(test["context"][0]), "length: ", len(test["context"][0]))
 
-
-
 # print("context::::::::",test["context"])
-
 
 # print(f'Question: {test["question"][0]}')
 # print(f'Long answer: {test["long_answer"][0]}')
@@ -125,6 +122,7 @@ split = dataset.train_test_split(
 train_data = split["train"]
 test_data = split["test"]
 
+
 # MODEL_NAME = "google/gemma-4-E2B-it"
 
 # tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
@@ -144,9 +142,6 @@ model = AutoModelForCausalLM.from_pretrained(
 
 for name, param in model.named_parameters():
     print(f"Layer: {name} | Shape: {param.shape} | Requires_grad: {param.requires_grad}")
-
-
-
 
 sys.exit()
 
@@ -216,20 +211,10 @@ trainer.train()
 
 # print(f"trainer complete: {trainer}") 
 
-
 # trainer.train()
-
 
 # print(test["new_text"][0])
 # print(type(test["new_text"][0]))
 
-
-
-
 # print(f"Type test: {type(test)}")
 # test[] = test.map(create_conversation, batched = False)
-
-
-
-    
-

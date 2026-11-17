@@ -1,4 +1,3 @@
-"""Compare paired base and fine-tuned PubMedQA generations and save diagnostics."""
 
 from pathlib import Path
 
