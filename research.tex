@@ -1,0 +1,1728 @@
+ \documentclass[12pt, letterpaper]{article}
+
+  % --- Page Layout ---
+  \usepackage[margin=1in]{geometry}
+
+  % --- Font ---
+  \usepackage{newtxtext}
+  \usepackage{newtxmath}
+
+  % --- Spacing ---
+  \usepackage{setspace}
+  \doublespacing
+  \setlength{\parindent}{0.5in}
+  \setlength{\parskip}{0pt}
+
+  % --- Tables ---
+  \usepackage{booktabs}
+  \usepackage{array}
+  \usepackage{caption}
+  \captionsetup{font=small, labelfont=bf, skip=6pt}
+
+  % --- Header ---
+  \usepackage{fancyhdr}
+  \pagestyle{fancy}
+  \fancyhf{}
+  \fancyhead[R]{Nindra \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \setlength{\headheight}{14.5pt}   % fixes the fancyhdr warning
+
+  % --- Section headings ---
+  \usepackage{titlesec}
+  \titleformat{\section}{\normalfont\bfseries}{}{0pt}{}
+  \titlespacing*{\section}{0pt}{12pt}{0pt}
+
+  % --- Results table: #1 caption, #2 label, #3.. rows ---
+  \newcommand{\resultstable}[3]{%
+    \begin{table}[htbp]
+      \centering
+      \singlespacing
+      \begin{tabular}{@{}l r r r@{}}
+        \toprule
+        Model & Correct & Wrong & Accuracy \\
+        \midrule
+        #3
+        \bottomrule
+      \end{tabular}
+      \caption{#1}
+      \label{#2}
+    \end{table}%
+  }
+
+  \begin{document}
+
+  % --- MLA Heading ---
+  \noindent
+  Aman Nindra \\
+  8 September 2026
+
+  \begin{center}
+  LLM Fine-Tuning
+  \end{center}
+  
+\section{Project Overview}
+
+\subsection{Research Objective}
+
+The objective of this project is to investigate how parameter-efficient
+fine-tuning can improve the performance of Large Language Models (LLMs)
+on domain-specific biomedical question-answering tasks.
+
+Specifically, this project focuses on fine-tuning the Qwen3-4B model
+using Low-Rank Adaptation (LoRA) on the PubMedQA dataset. The primary
+objective is to improve the model's ability to generate scientifically
+accurate, semantically relevant, context-aware, and comprehensive
+answers to biomedical research questions.
+
+Unlike traditional classification approaches to PubMedQA, which
+primarily predict whether the answer to a research question is
+\textit{yes}, \textit{no}, or \textit{maybe}, this project primarily
+focuses on generating detailed, natural-language answers that explain
+the scientific findings associated with the question.
+
+The fine-tuned model is evaluated against the original pretrained
+model to determine whether domain-specific fine-tuning produces
+measurable improvements in answer quality.
+
+\subsection{Research Motivation and Significance}
+
+General-purpose Large Language Models are trained on extensive
+collections of heterogeneous text. Although these models possess
+substantial general knowledge, they may struggle with specialized
+scientific terminology, domain-specific reasoning, factual accuracy,
+and the interpretation of biomedical research.
+
+Biomedical question answering presents several important challenges:
+
+\begin{itemize}
+    \item Understanding complex medical and biological terminology.
+    
+    \item Extracting relevant scientific evidence from research
+    abstracts and contextual information.
+    
+    \item Generating responses that are factually consistent with
+    the provided scientific evidence.
+    
+    \item Avoiding hallucinations and unsupported medical claims.
+    
+    \item Preserving the meaning of reference answers while allowing
+    for differences in wording and response structure.
+    
+    \item Maintaining general reasoning capabilities after
+    domain-specific fine-tuning.
+\end{itemize}
+
+Improving these capabilities could contribute to the development of
+more reliable scientific research assistants, biomedical literature
+retrieval systems, and domain-specific question-answering tools.
+
+The broader significance of this project is to investigate whether
+relatively small language models can acquire improved domain-specific
+capabilities through computationally efficient fine-tuning, without
+requiring full-parameter training or substantially larger models.
+
+This project is intended for research purposes and is not intended
+to establish clinical validity or provide medical diagnoses.
+
+\subsection{Research Problem}
+
+A central assumption of supervised fine-tuning is that exposing a
+pretrained language model to high-quality, domain-specific training
+examples can improve its performance on related tasks.
+
+However, preliminary experiments conducted in this project have
+demonstrated that fine-tuning does not necessarily improve model
+performance.
+
+Across twelve previously conducted fine-tuning experiments, the
+fine-tuned model exhibited a substantial reduction in semantic
+similarity relative to the pretrained baseline.
+
+The reported BERTScore F1 results across 10,000 evaluation examples
+were:
+
+\begin{itemize}
+    \item Base model BERTScore F1: 0.6436
+    \item Fine-tuned model BERTScore F1: 0.3996
+\end{itemize}
+
+These results motivate a deeper investigation into the relationship
+between fine-tuning configurations, training data quality, prompt
+formatting, inference configurations, and evaluation methodology.
+
+The observed reduction in BERTScore does not independently establish
+that the fine-tuned model has lost biomedical knowledge or reasoning
+capabilities. Additional evaluation is required to distinguish
+genuine performance degradation from inconsistencies in response
+formatting, generation behavior, or metric suitability.
+
+\subsection{Research Questions}
+
+This project aims to investigate the following research questions:
+
+\begin{enumerate}
+    \item Can parameter-efficient fine-tuning improve the biomedical
+    question-answering capabilities of Qwen3-4B?
+
+    \item Why does the fine-tuned model currently demonstrate lower
+    evaluation scores than the original pretrained model?
+
+    \item How do learning rate, batch size, training epochs, LoRA rank,
+    LoRA alpha, and target modules affect model performance?
+
+    \item How does training data formatting influence the quality
+    and structure of generated responses?
+
+    \item Does providing biomedical context improve factual accuracy
+    and reduce hallucinations?
+
+    \item Are the observed performance reductions caused by
+    catastrophic forgetting, overfitting, underfitting, improper
+    loss masking, or inference configuration differences?
+
+    \item Which evaluation metrics most accurately capture the
+    scientific correctness and semantic quality of generated answers?
+
+    \item What trade-offs exist between answer quality, computational
+    efficiency, GPU memory consumption, and inference throughput?
+
+    \item Can the resulting fine-tuning methodology generalize to
+    other biomedical datasets and domain-specific language models?
+\end{enumerate}
+
+
+\section{Dataset and Task Definition}
+
+\subsection{PubMedQA Dataset}
+
+PubMedQA is a biomedical question-answering dataset derived from
+scientific research articles indexed in PubMed.
+
+A typical example contains the following components:
+
+\begin{itemize}
+    \item \textbf{Question}: A biomedical research question.
+
+    \item \textbf{Context}: Scientific information associated with
+    the question, typically derived from a research abstract.
+
+    \item \textbf{Long Answer}: A natural-language explanation of
+    the research findings.
+
+    \item \textbf{Final Decision}: A categorical answer indicating
+    yes, no, or maybe, where available.
+\end{itemize}
+
+The primary prediction target in this project is the long-form
+natural-language answer rather than the categorical final decision.
+
+The model should learn to interpret the biomedical question and
+generate an answer that accurately reflects the associated scientific
+findings.
+
+\subsection{Task Formulations}
+
+Two separate task formulations may be investigated:
+
+\begin{enumerate}
+    \item \textbf{Closed-Book Question Answering}: The model receives
+    only the biomedical question and must generate an answer using
+    its learned knowledge.
+
+    \item \textbf{Context-Grounded Question Answering}: The model
+    receives both the biomedical question and its associated
+    scientific context.
+\end{enumerate}
+
+These formulations represent different research objectives and
+should be evaluated separately.
+
+The base model and fine-tuned model must receive equivalent input
+information when conducting direct performance comparisons.
+
+\subsection{Dataset Integrity}
+
+The dataset must be inspected before training to identify:
+
+\begin{itemize}
+    \item Missing or incomplete examples.
+    \item Duplicate questions and reference answers.
+    \item Training and evaluation data contamination.
+    \item Incorrect question-answer associations.
+    \item Inconsistent formatting.
+    \item Excessively long or truncated examples.
+    \item Differences between PubMedQA dataset subsets.
+    \item Potential leakage of reference answers into model prompts.
+\end{itemize}
+
+Training, validation, and testing datasets must remain independent.
+
+The exact dataset subset, revision, preprocessing procedure, split
+sizes, and random seed must be documented for each experiment.
+
+
+\section{Model Architecture and Fine-Tuning}
+
+\subsection{Base Model}
+
+The primary base model investigated in this project is Qwen3-4B,
+a transformer-based language model containing approximately four
+billion parameters.
+
+The exact Hugging Face model identifier and model revision must be
+recorded for reproducibility.
+
+The original pretrained model serves as the baseline against which
+all fine-tuned models are evaluated.
+
+\subsection{Low-Rank Adaptation (LoRA)}
+
+Low-Rank Adaptation is a parameter-efficient fine-tuning technique
+that modifies the behavior of a pretrained model by introducing
+trainable low-rank weight updates while keeping the original
+model parameters frozen.
+
+Given an original pretrained weight matrix $W_0$, the adapted
+weight matrix can be represented as:
+
+\[
+W = W_0 + \frac{\alpha}{r}BA
+\]
+
+where:
+
+\begin{itemize}
+    \item $W_0$ is the original frozen weight matrix.
+    \item $A$ and $B$ are trainable low-rank matrices.
+    \item $r$ is the LoRA rank.
+    \item $\alpha$ is the LoRA scaling parameter.
+\end{itemize}
+
+This approach reduces the number of trainable parameters and
+computational requirements compared to full-parameter fine-tuning.
+
+Alternative methods, including quantized LoRA (QLoRA), may also
+be investigated where appropriate.
+
+\subsection{Training Variables}
+
+The following variables should be recorded and investigated
+through controlled experiments:
+
+\begin{itemize}
+    \item Learning rate.
+    \item Number of training epochs.
+    \item Training batch size.
+    \item Gradient accumulation steps.
+    \item Effective batch size.
+    \item LoRA rank.
+    \item LoRA alpha.
+    \item LoRA dropout.
+    \item LoRA target modules.
+    \item Optimizer configuration.
+    \item Learning rate scheduler.
+    \item Warmup steps or warmup ratio.
+    \item Weight decay.
+    \item Maximum sequence length.
+    \item Gradient clipping.
+    \item Numerical precision and quantization.
+    \item Training dataset size.
+    \item Prompt and chat template formatting.
+    \item Completion-only versus full-sequence loss.
+    \item Random seed.
+\end{itemize}
+
+Whenever possible, individual variables should be isolated to
+determine their effects on model performance.
+
+
+\section{Evaluation Methodology}
+
+Model evaluation is divided into five primary categories:
+
+\begin{enumerate}
+    \item Semantic similarity.
+    \item Lexical similarity.
+    \item Factual accuracy and contextual grounding.
+    \item Training performance and generalization.
+    \item Computational efficiency.
+\end{enumerate}
+
+No individual evaluation metric is sufficient to comprehensively
+measure the quality of a generated biomedical answer.
+
+Consequently, multiple complementary evaluation metrics should be
+used to identify the strengths and weaknesses of each model.
+
+\subsection{Semantic Similarity}
+
+\subsubsection{BERTScore}
+
+BERTScore is the primary semantic similarity metric currently used
+in this project.
+
+Unlike traditional word-overlap metrics, BERTScore compares
+contextualized token embeddings from the generated answer and the
+reference answer.
+
+The following measurements are recorded:
+
+\begin{itemize}
+    \item \textbf{BERTScore Precision}: Measures how closely the
+    generated content corresponds to the reference content.
+
+    \item \textbf{BERTScore Recall}: Measures how much of the
+    reference content is represented in the generated answer.
+
+    \item \textbf{BERTScore F1}: Provides a harmonic mean of
+    precision and recall.
+\end{itemize}
+
+The F1 score is defined as:
+
+\[
+F_1 = \frac{2PR}{P+R}
+\]
+
+where $P$ represents precision and $R$ represents recall.
+
+The BERTScore backbone model, layer selection, IDF configuration,
+baseline rescaling configuration, and software version must remain
+consistent across experiments.
+
+BERTScore measures semantic correspondence but does not independently
+guarantee factual correctness.
+
+\subsubsection{Embedding Cosine Similarity}
+
+Sentence-level embedding similarity may be used as an additional
+measurement of semantic correspondence.
+
+Given the embeddings $u$ and $v$ of the generated and reference
+answers, cosine similarity is defined as:
+
+\[
+\operatorname{sim}(u,v) =
+\frac{u \cdot v}{\|u\|_2 \|v\|_2}
+\]
+
+Biomedical or scientific embedding models may be investigated to
+determine whether they provide more meaningful evaluations of
+domain-specific terminology.
+
+\subsection{Lexical Similarity}
+
+The following metrics may be used to evaluate textual overlap
+between generated answers and reference answers:
+
+\begin{itemize}
+    \item \textbf{ROUGE-1}: Unigram overlap.
+
+    \item \textbf{ROUGE-2}: Bigram overlap.
+
+    \item \textbf{ROUGE-L}: Longest common subsequence similarity.
+
+    \item \textbf{BLEU}: Modified n-gram precision with a
+    brevity penalty.
+
+    \item \textbf{METEOR}: Textual alignment incorporating
+    mechanisms such as stemming and synonym matching.
+\end{itemize}
+
+These metrics should be treated as supplementary measurements
+because scientifically correct answers may use different wording
+from the reference answer.
+
+\subsection{Factual Accuracy and Contextual Grounding}
+
+Semantic similarity alone cannot determine whether a generated
+medical statement is scientifically correct.
+
+For example, an answer stating that a treatment increases mortality
+may receive a relatively high similarity score against a reference
+answer stating that the treatment decreases mortality.
+
+Additional evaluation should therefore investigate:
+
+\begin{itemize}
+    \item Scientific factual correctness.
+    \item Consistency with the provided research context.
+    \item Preservation of causal and correlational relationships.
+    \item Correct interpretation of negation.
+    \item Correct representation of numerical findings.
+    \item Biomedical terminology accuracy.
+    \item Unsupported scientific claims.
+    \item Contradictions with the reference evidence.
+    \item Completeness of the generated answer.
+    \item Relevance to the original research question.
+\end{itemize}
+
+Potential evaluation approaches include:
+
+\begin{itemize}
+    \item Natural Language Inference (NLI).
+    \item LLM-as-a-Judge evaluation using a predefined rubric.
+    \item Biomedical entity and relationship extraction.
+    \item Claim-level factual consistency evaluation.
+    \item Human evaluation of representative examples.
+\end{itemize}
+
+Automated factuality evaluations must be validated against manually
+reviewed examples where possible.
+
+\subsection{Categorical Question-Answering Performance}
+
+Although long-form answer generation is the primary task, the
+categorical PubMedQA labels may provide an additional evaluation
+of biomedical reasoning.
+
+Where applicable, the following metrics may be recorded:
+
+\begin{itemize}
+    \item Classification accuracy.
+    \item Macro-averaged precision.
+    \item Macro-averaged recall.
+    \item Macro-averaged F1 score.
+    \item Per-class performance.
+    \item Confusion matrix.
+\end{itemize}
+
+Categorical performance should be reported separately from
+long-form generation performance.
+
+\subsection{Training Performance}
+
+The following measurements should be recorded during training:
+
+\begin{itemize}
+    \item Training loss.
+    \item Validation loss.
+    \item Perplexity, where applicable.
+    \item Learning rate progression.
+    \item Gradient norm.
+    \item Training steps.
+    \item Training epochs.
+    \item Number of trainable parameters.
+    \item Training duration.
+\end{itemize}
+
+For an autoregressive language model, the average negative
+log-likelihood over evaluated target tokens is:
+
+\[
+\mathcal{L} =
+-\frac{1}{N}
+\sum_{t=1}^{N}
+\log p_{\theta}(y_t \mid x, y_{<t})
+\]
+
+where $N$ represents the number of evaluated target tokens.
+
+Perplexity is defined as:
+
+\[
+\mathrm{PPL} = \exp(\mathcal{L})
+\]
+
+Perplexity comparisons must use consistent tokenization, target
+tokens, and loss masking procedures.
+
+Training loss should not be interpreted independently as a
+measurement of generated answer quality.
+
+\subsection{Computational Efficiency}
+
+Since one objective of this project is computationally efficient
+fine-tuning, the following system-level measurements should be
+recorded:
+
+\begin{itemize}
+    \item Peak GPU memory consumption.
+    \item GPU utilization.
+    \item Total training duration.
+    \item Training samples per second.
+    \item Training tokens per second.
+    \item Inference tokens per second.
+    \item Inference requests per second.
+    \item End-to-end inference latency.
+    \item Time to first token.
+    \item Time per output token.
+    \item Median and 95th-percentile latency.
+    \item Model and adapter storage requirements.
+    \item Total generated tokens.
+    \item Evaluation completion time.
+\end{itemize}
+
+Hardware configuration, numerical precision, input sequence length,
+output sequence length, concurrency, and inference engine
+configuration must be documented when comparing efficiency.
+
+\subsection{Output Diagnostics}
+
+Additional diagnostic measurements should include:
+
+\begin{itemize}
+    \item Average generated answer length.
+    \item Average reference answer length.
+    \item Empty response rate.
+    \item Truncated response rate.
+    \item Repetitive response rate.
+    \item Malformed response rate.
+    \item Prompt reproduction rate.
+    \item Reasoning-token leakage into final answers.
+    \item Evaluation failure rate.
+\end{itemize}
+
+These diagnostics are particularly important when investigating
+whether low evaluation scores result from poor answer quality or
+incorrect generation and post-processing behavior.
+
+
+\section{Experimental Design}
+
+\subsection{Baseline Evaluation}
+
+Before performing additional fine-tuning experiments, the original
+pretrained model must be evaluated using a reproducible baseline
+configuration.
+
+All direct comparisons between the base model and fine-tuned model
+must use equivalent:
+
+\begin{itemize}
+    \item Evaluation examples.
+    \item Input information and prompt instructions.
+    \item Chat templates.
+    \item Thinking-mode configurations.
+    \item Maximum generation lengths.
+    \item Sampling configurations.
+    \item Response extraction procedures.
+    \item Evaluation metrics.
+    \item Evaluation model configurations.
+\end{itemize}
+
+Differences in evaluation configuration may invalidate direct
+comparisons between model checkpoints.
+
+\subsection{Inference Configuration}
+
+The project uses vLLM for efficient language model inference
+and large-scale evaluation.
+
+The following inference variables should be documented:
+
+\begin{itemize}
+    \item Temperature.
+    \item Top-p.
+    \item Top-k.
+    \item Maximum generated tokens.
+    \item Maximum model context length.
+    \item Repetition penalty.
+    \item Stop sequences and special tokens.
+    \item Thinking-mode configuration.
+    \item Random seed.
+    \item GPU memory utilization limit.
+    \item Tensor parallelism.
+    \item Maximum concurrent sequences.
+    \item Maximum batched tokens.
+\end{itemize}
+
+The inference pipeline must ensure that only the intended final
+answer is passed to the evaluation metrics.
+
+Any reasoning text, prompt content, padding tokens, or special
+control tokens must be handled consistently.
+
+\subsection{Statistical Reliability}
+
+Evaluation results should include more than aggregate mean scores.
+
+Where appropriate, the following statistics should be reported:
+
+\begin{itemize}
+    \item Mean.
+    \item Median.
+    \item Standard deviation.
+    \item Minimum and maximum.
+    \item Score percentiles.
+    \item Confidence intervals.
+    \item Paired performance differences.
+    \item Performance across multiple random seeds.
+\end{itemize}
+
+Since the same evaluation examples are used for both models,
+paired statistical comparisons should be preferred.
+
+Bootstrap confidence intervals may be used to estimate uncertainty
+in the difference between baseline and fine-tuned performance.
+
+Representative examples of improved and degraded responses should
+also be inspected manually.
+
+\subsection{Definition of Success}
+
+A successful fine-tuning experiment should demonstrate measurable
+improvements over the pretrained baseline under equivalent
+evaluation conditions.
+
+The following criteria should be considered:
+
+\begin{itemize}
+    \item Improved semantic similarity.
+    \item Improved biomedical factual correctness.
+    \item Improved consistency with scientific evidence.
+    \item Reduced unsupported claims and contradictions.
+    \item Improved completeness and relevance.
+    \item Reliable generalization to unseen evaluation examples.
+    \item Acceptable training and inference costs.
+    \item Reproducible results across controlled experiments.
+\end{itemize}
+
+An improvement in BERTScore alone is not sufficient to establish
+that the fine-tuned model is scientifically superior.
+
+Final conclusions should incorporate multiple evaluation metrics,
+statistical uncertainty, and qualitative error analysis.
+
+
+\section{Investigation of Performance Degradation}
+
+The following potential failure mechanisms should be investigated
+before attributing performance degradation to the limitations of
+LoRA or the underlying model.
+
+\subsection{Data and Preprocessing}
+
+\begin{itemize}
+    \item Incorrect dataset splits.
+    \item Low-quality or noisy training examples.
+    \item Incorrect prompt-answer formatting.
+    \item Dataset distribution differences.
+    \item Answer truncation.
+    \item Incorrect preprocessing of scientific terminology.
+    \item Accidental inclusion of reference answers in prompts.
+\end{itemize}
+
+\subsection{Training Pipeline}
+
+\begin{itemize}
+    \item Incorrect tokenization.
+    \item Incorrect attention masks.
+    \item Improper label masking.
+    \item Training on unintended prompt tokens.
+    \item Incorrect padding or end-of-sequence tokens.
+    \item Excessive learning rate.
+    \item Insufficient training.
+    \item Overfitting.
+    \item Catastrophic forgetting.
+    \item Inappropriate LoRA target modules.
+    \item Incorrect adapter saving or checkpoint restoration.
+\end{itemize}
+
+\subsection{Inference Pipeline}
+
+\begin{itemize}
+    \item Loading an incorrect model checkpoint.
+    \item Incorrect LoRA adapter loading or merging.
+    \item Tokenizer and model incompatibility.
+    \item Inconsistent chat templates.
+    \item Inconsistent Qwen3 thinking-mode behavior.
+    \item Insufficient generation token budget.
+    \item Premature generation termination.
+    \item Inclusion of reasoning text in evaluated answers.
+    \item Differences in sampling configurations.
+\end{itemize}
+
+\subsection{Evaluation Pipeline}
+
+\begin{itemize}
+    \item Incorrect prediction-reference alignment.
+    \item Differences in evaluation examples between models.
+    \item Incorrect answer extraction.
+    \item Inconsistent metric configurations.
+    \item Evaluation of empty or incomplete predictions.
+    \item Incorrect aggregation of per-example scores.
+    \item Evaluation metrics that inadequately represent
+    scientific correctness.
+\end{itemize}
+
+These mechanisms represent hypotheses to be investigated and
+must not be treated as confirmed causes without experimental
+evidence.
+
+
+\section{Technical Infrastructure}
+
+The project uses or investigates the following technologies:
+
+\begin{itemize}
+    \item Python for implementation and experimentation.
+    \item PyTorch for model training and tensor computation.
+    \item Hugging Face Transformers for model and tokenizer access.
+    \item Hugging Face Datasets for dataset management.
+    \item PEFT and related frameworks for LoRA fine-tuning.
+    \item vLLM for batched model inference.
+    \item BERTScore for semantic evaluation.
+    \item NVIDIA CUDA for GPU acceleration.
+    \item Slurm for HPC workload scheduling.
+    \item Conda for Python environment management.
+    \item JSON and structured logs for experimental results.
+    \item LaTeX for research documentation.
+\end{itemize}
+
+Exact package versions, hardware configurations, and environment
+dependencies should be recorded for each experiment.
+
+
+\section{Repository and AI Coding Agent Guidelines}
+
+This document serves as the primary research context for developers
+and AI coding agents working within the project repository.
+
+The Python source files, configuration files, training logs,
+evaluation outputs, and existing experimental documentation should
+be examined before modifying the implementation.
+
+\subsection{Repository Analysis}
+
+Before making substantial changes, the coding agent should:
+
+\begin{enumerate}
+    \item Inspect the repository directory structure.
+
+    \item Identify the model training entry points.
+
+    \item Identify dataset loading and preprocessing functions.
+
+    \item Identify the tokenizer and chat template configuration.
+
+    \item Trace how training labels and attention masks are created.
+
+    \item Identify adapter saving, loading, and merging procedures.
+
+    \item Identify the base and fine-tuned inference pipelines.
+
+    \item Trace how predictions are associated with reference answers.
+
+    \item Identify metric implementations and aggregation procedures.
+
+    \item Review existing experiment configurations and results.
+\end{enumerate}
+
+Existing source code should be treated as the authoritative
+description of the current implementation. This document describes
+the research objectives and intended methodology.
+
+Any inconsistencies between the implementation and the intended
+methodology should be explicitly identified.
+
+\subsection{Development Principles}
+
+The following principles should be followed when modifying
+the project:
+
+\begin{itemize}
+    \item Preserve reproducibility of previous experiments.
+
+    \item Do not overwrite previous model checkpoints or results.
+
+    \item Avoid changing multiple experimental variables
+    simultaneously without documenting the changes.
+
+    \item Verify model and tokenizer compatibility.
+
+    \item Consult official documentation before changing framework
+    versions or dependency configurations.
+
+    \item Validate dataset formatting and tokenization using
+    representative examples before large-scale training.
+
+    \item Conduct small-scale smoke tests before submitting
+    expensive GPU workloads.
+
+    \item Preserve raw generated responses and reference answers.
+
+    \item Document all experimental configuration changes.
+
+    \item Do not fabricate experimental results.
+
+    \item Distinguish verified bugs from untested hypotheses.
+
+    \item Avoid unnecessary architectural changes when diagnosing
+    isolated implementation errors.
+\end{itemize}
+
+\subsection{Experiment Reproducibility}
+
+Each experiment should have a unique identifier and preserve:
+
+\begin{itemize}
+    \item Experiment objective.
+    \item Model identifier and revision.
+    \item Dataset configuration.
+    \item Training hyperparameters.
+    \item LoRA configuration.
+    \item Inference configuration.
+    \item Evaluation configuration.
+    \item Random seeds.
+    \item Dependency versions.
+    \item Hardware configuration.
+    \item Source code revision.
+    \item Training logs.
+    \item Raw predictions.
+    \item Reference answers and example identifiers.
+    \item Per-example evaluation scores.
+    \item Aggregate evaluation results.
+    \item Observations and conclusions.
+\end{itemize}
+
+\subsection{Current Development Priority}
+
+The immediate priority is to determine why the fine-tuned model
+performs substantially worse than the pretrained baseline.
+
+Before conducting additional expensive fine-tuning experiments,
+the existing training, inference, and evaluation pipelines should
+be audited for methodological and implementation errors.
+
+The investigation should prioritize correctness and reproducibility
+before hyperparameter optimization or computational performance
+improvements.
+
+% Existing experimental documentation begins below.
+
+
+  \section{Base Test}
+
+  I tested the base model on more than 70 examples without context. It
+  answered 35 correctly and 35 incorrectly, an accuracy of 50\%.
+
+  \section{Test 1: Training Dataset}
+
+  I tested \texttt{unsloth/Llama-3.2-3B-Instruct}, fine-tuned from
+  \texttt{checkpoint-60}, on 100 examples drawn from the same dataset used for
+  training. Table~\ref{tab:test1} shows the results.
+
+  \resultstable{Test 1: 100 examples from the training dataset.}{tab:test1}{%
+    Base model                  & 49 & 51 & 49\% \\
+    Base model with context     & 87 & 13 & 87\% \\
+    Fine-tuned model            & 84 & 16 & 84\% \\
+    Fine-tuned model with context & 97 &  3 & 97\% \\
+  }
+
+  \section{Test 2: Training Dataset}
+
+  \resultstable{Test 2: 100 examples from the training dataset.}{tab:test2}{%
+    Base model                  & 49 & 51 & 49\% \\
+    Base model with context     & 87 & 13 & 87\% \\
+    Fine-tuned model            & 84 & 16 & 84\% \\
+  Base model with context     & 87 & 13 & 87\% \\
+  Fine-tuned model            & 84 & 16 & 84\% \\
+  Fine-tuned model with context & 97 &  3 & 97\% \\
+}
+
+\section{Test 3: Test Dataset}
+
+I repeated the evaluation on 100 examples from the test dataset.
+Table~\ref{tab:test3} shows the results.
+
+\resultstable{Test 3: 100 examples from the test dataset.}{tab:test3}{%
+  Base model                  & 49 & 51 & 49\% \\
+  Base model with context     & 87 & 13 & 87\% \\
+  Fine-tuned model            & 84 & 16 & 84\% \\
+  Fine-tuned model with context & 97 &  3 & 97\% \\
+}
+
+\section{Test 4: Parent Based Model}
+
+I repeated the evaluation on 100 examples from the train dataset, however student model is evaluated by the teacher model.
+
+Configuration: 
+Student: unsloth/Llama-3.2-3B-Instruct
+Parent: Qwen/Qwen3-32B
+
+
+Table~\ref{tab:test3} shows the results.
+
+Correct: 59, Incorrect: 35, Unclear: 6, Failed: 0, Total Processed: 100
+
+\resultstable{Test 4: 100 examples from the test dataset.}{tab:test4}{%
+  Base model                  & 59 & 41 & 59\% \\
+  Base model with context     & 87 & 13 & 87\% \\
+  Fine-tuned model            & 84 & 16 & 84\% \\
+  Fine-tuned model with context & 97 &  3 & 97\% \\
+}
+
+
+\newpage
+\section{Test 5: Parent-Based Model}
+
+\textbf{Evaluation Setup}
+
+I evaluated the student model on 100 examples from the test dataset. 
+Unlike the previous evaluations, the student's responses are evaluated 
+by the parent model rather than using direct label comparison.
+
+\noindent\textbf{Model Configuration}
+
+\begin{itemize}
+    \item Student Model: \texttt{unsloth/Llama-3.2-3B-Instruct}
+    \item Parent Model: \texttt{Qwen/Qwen3-32B}
+    \item Fine-Tuned Checkpoint: \texttt{checkpoint-60}
+\end{itemize}
+
+\noindent\textbf{Evaluation Results}
+
+Table~\ref{tab:test5} summarizes the results.
+
+\resultstable{Test 5: 100 examples from the test dataset.}{tab:test5}{%
+  Base model(done)                     & 54 & 46 & 59\% \\
+  Base model with context(done        & 89 & 1 & 89\% \\
+  Fine-tuned model(done)               & 22 & 77 & 22\% \\
+  Fine-tuned model with context  & 97 &  3 & 97\% \\
+}
+
+\noindent\textbf{Reason of Failure}
+
+The fine-tuning process failed because I have fine-tuned the model based on the yes and no answer of the base model from the answer from the dataset. However, this isn't the way you are suppose to fine-tune. So I need to retrain the fine-tune model.
+
+\newpage
+\section{Test 6: Testing vLLM}
+
+\textbf{Evaluation Setup}
+
+I compared the inference speed of a standard linear inference pipeline with
+vLLM inference. The comparison only measures the time required to perform
+inference on 100 prompts.
+
+\noindent\textbf{Model Configuration}
+
+\begin{itemize}
+    \item Student Model: \texttt{unsloth/Llama-3.2-3B-Instruct}
+    \item Number of Prompts: 100
+\end{itemize}
+
+\noindent\textbf{Evaluation Results}
+
+Table~\ref{tab:test6} summarizes the total inference time and average inference
+time per prompt.
+
+\begin{table}[htbp]
+    \centering
+    \singlespacing
+    \begin{tabular}{@{}l r r@{}}
+        \toprule
+        Inference Method & Total Time (s) & Time per Prompt (s) \\
+        \midrule
+        Linear Inference & 588.55 & 5.89 \\
+        vLLM             & 2.88 & 0.02 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Test 6: Inference time for 100 prompts.}
+    \label{tab:test6}
+\end{table}
+
+\noindent\textbf{Reason of Failure}
+
+The initial comparison between linear inference and vLLM was not a fair benchmark. The linear inference pipeline allowed each prompt to generate up to 300 new tokens, while the vLLM configuration did not explicitly set \texttt{max\_tokens}, causing vLLM to generate much shorter responses. In addition, the value obtained by dividing the total vLLM batch time by 100 represents throughput-normalized time per prompt, not the actual latency of a single prompt. Since vLLM processes multiple prompts concurrently, this value cannot be directly compared with the per-prompt latency of the sequential linear inference pipeline. A fair comparison requires both methods to use the same maximum output-token limit and requires single-prompt latency and batch throughput to be measured separately.
+
+\newpage
+\section{Test 7: Testing vLLM (Corrected Benchmark)}
+
+\textbf{Evaluation Setup}
+
+I repeated the comparison between standard linear inference and vLLM
+inference after fixing the problems that made Test 6 unfair. The comparison
+only measures the time required to perform inference on the same set of
+prompts.
+
+\noindent\textbf{Model Configuration}
+
+\begin{itemize}
+  \item Student Model: \texttt{unsloth/Llama-3.2-3B-Instruct} (base model, no context)
+  \item Number of Prompts: 10
+  \item Maximum New Tokens: 300 for both methods
+  \item Precision: bfloat16 for both methods
+\end{itemize}
+
+\noindent\textbf{Changes From Test 6}
+
+\begin{itemize}
+  \item \textbf{Same prompts.} The linear pipeline previously indexed the
+  dataset with the loop counter, so it always ran the first examples in the
+  dataset. It now uses the same randomly sampled examples, selected with the
+  same seed, as the vLLM script.
+  \item \textbf{Same prompt text.} The linear pipeline's prompt had an extra
+  sentence asking for an explanation of at most 300 tokens. I removed it so
+  both methods receive identical wording.
+  \item \textbf{Same numeric precision.} The Hugging Face model was loading
+  in 32-bit floating point, while vLLM defaults to the 16-bit precision the
+  model was released in. A 32-bit model moves roughly twice as much data per
+  token, which made the linear baseline unfairly slow. Both now use bfloat16.
+  \item \textbf{Same output limit.} Both methods generate at most 300 new
+  tokens, so neither is rewarded for stopping early.
+\item \textbf{Same output limit.} Both methods generate at most 300 new
+tokens, so neither is rewarded for stopping early.
+\item \textbf{Warmup.} One throwaway generation runs before timing starts,
+so one-time GPU initialization is not counted against the first prompt.
+\item \textbf{Accurate GPU timing.} GPU work runs asynchronously, so the
+timer could stop before the GPU finished. The GPU is now synchronized
+before the timer starts and again before it stops.
+\end{itemize}
+
+\noindent\textbf{Evaluation Results}
+
+Table~\ref{tab:test7} summarizes the total inference time and average
+inference time per prompt.
+
+\begin{table}[htbp]
+\centering
+\singlespacing
+\begin{tabular}{@{}l r r@{}}
+    \toprule
+    Inference Method & Total Time (s) & Time per Prompt (s) \\
+    \midrule
+    Linear Inference & 194.57 & 19.46 \\
+    vLLM             & 5.21    & 0.51   \\
+    \bottomrule
+\end{tabular}
+\caption{Test 7: Inference time for 10 prompts.}
+\label{tab:test7}
+\end{table}
+
+\noindent\textbf{Notes and Remaining Limitations}
+
+The linear pipeline processes one prompt at a time, so its time per prompt is
+the true latency of a single request. vLLM processes all prompts together, so
+its total time divided by the number of prompts measures throughput, not
+single-prompt latency, and the two values should not be compared as if they
+were the same quantity. The vLLM script also still sends the raw prompt
+string, while the linear pipeline wraps it in the model's chat template, so
+the two models see slightly different inputs and may generate different
+numbers of tokens. A fully rigorous comparison would report generated tokens
+per second for both methods and use the chat template in both.
+
+
+
+
+
+% \noindent\textbf{Model Configuration}
+
+% \begin{itemize}
+%     \item Student Base Model: \texttt{Qwen/Qwen3-4B-Base}
+%     \item Parent Base Model: \texttt{Qwen/Qwen3-4B-Base}
+%     \item Dataset: PubMedQA
+%     \item Training Examples: 800
+%     \item Validation Examples: 200
+%     \item Fine-Tuning Framework: Hugging Face TRL
+%     \item Fine-Tuning Method: LoRA
+%     \item Precision: bfloat16
+% \end{itemize}
+
+
+
+\newpage
+\section{Test 8: Fine-Tuning Qwen3-4B-Base}
+
+\textbf{Experiment Objective}
+
+The objective of this experiment is to fine-tune
+\texttt{Qwen/Qwen3-4B-Base} on the PubMedQA dataset using
+Low-Rank Adaptation (LoRA). Unlike previous experiments,
+the model is trained to generate detailed biomedical
+answers rather than predicting yes-or-no classifications.
+
+\noindent\textbf{LLM Fine-Tune Environment Configuration}
+
+\begin{itemize}
+    \item Conda Environment: \texttt{llm\_2}
+    
+    \item Training Script: \texttt{fine2.py}
+
+    \item Torch Version: \texttt{torch 2.12.1}
+\end{itemize}
+
+
+\noindent\textbf{LLM Inference Environment Configuration}
+
+\begin{itemize}
+    \item Conda Environment: \texttt{vllm}
+    
+    \item Torch Version: \texttt{torch 2.13.0}
+\end{itemize}
+
+
+\noindent\textbf{Model Configuration}
+
+\begin{itemize}
+    \item Student Base Model: \texttt{Qwen/Qwen3-4B-Base}
+    \item Parent Base Model: \texttt{Qwen/Qwen3-4B-Base}
+    \item Dataset: PubMedQA
+    \item Training Examples: 800
+    \item Validation Examples: 200
+    \item Fine-Tuning Framework: Hugging Face TRL
+    \item Fine-Tuning Method: LoRA
+    \item Precision: bfloat16
+\end{itemize}
+
+\noindent\textbf{Training Configuration}
+
+\begin{itemize}
+    \item Number of Epochs: 1
+    \item Learning Rate: 0.001
+    \item Training Batch Size: 48
+    \item Weight Decay: 0.01
+    \item Maximum Sequence Length: 2048 tokens
+    \item Evaluation Strategy: End of epoch
+    \item Checkpoint Strategy: End of epoch
+    \item LoRA Rank: 16
+    \item LoRA Alpha: 16
+    \item Output Directory: \texttt{new\_output}
+\end{itemize}
+
+\noindent\textbf{Training Results}
+
+The model was fine-tuned for one epoch using 800
+training examples. The training process completed
+58 optimization steps in 106.2 seconds.
+
+Table~\ref{tab:test8-training} summarizes the
+training loss recorded at different stages
+of the epoch.
+
+\begin{table}[htbp]
+    \centering
+    \singlespacing
+    \begin{tabular}{@{}l r r r@{}}
+        \toprule
+        Epoch Progress & Training Loss & Learning Rate
+        & Token Accuracy \\
+        \midrule
+        0.1724 & 2.072 & 0.0008448 & 58.08\% \\
+        0.3448 & 1.890 & 0.0006724 & 60.18\% \\
+        0.5172 & 1.855 & 0.0005000 & 60.64\% \\
+        0.6897 & 1.849 & 0.0003276 & 60.42\% \\
+        0.8621 & 1.852 & 0.0001552 & 60.07\% \\
+        \bottomrule
+    \end{tabular}
+    \caption{Test 8: Training loss and token accuracy
+    recorded during fine-tuning.}
+    \label{tab:test8-training}
+\end{table}
+
+\noindent\textbf{Final Training and Validation Results}
+
+Table~\ref{tab:test8-validation} summarizes the
+final training and validation results after
+one complete epoch.
+
+\begin{table}[htbp]
+    \centering
+    \singlespacing
+    \begin{tabular}{@{}l r r@{}}
+        \toprule
+        Metric & Training & Validation \\
+        \midrule
+        Samples & 800 & 200 \\
+        Loss & 1.900 & 1.900 \\
+        Token Accuracy & N/A & 60.14\% \\
+        Runtime (s) & 106.200 & 9.404 \\
+        Samples/Second & 7.531 & 21.270 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Test 8: Final training and validation
+    metrics after one epoch.}
+    \label{tab:test8-validation}
+\end{table}
+
+
+\noindent\textbf{Observations}
+
+The training loss decreased from 2.072 at epoch
+0.1724 to 1.852 at epoch 0.8621. The final
+aggregate training loss was 1.900, matching
+the validation loss of 1.900.
+
+The validation mean token accuracy was 60.14\%.
+These results suggest that the model learned
+from the training data, although further
+evaluation is required to determine its
+biomedical question-answering accuracy.
+
+\noindent\textbf{Parent-Based Evaluation}
+
+The fine-tuned model will subsequently be
+evaluated using \texttt{Qwen/Qwen3-4B-Base}
+as the parent model. The parent model will
+assess the correctness of the generated
+biomedical answers.
+
+Evaluation results are pending.
+
+
+
+\newpage
+\section{Test 9: Base Qwen3-4B Evaluation}
+
+\noindent\textbf{Experiment Objective}
+
+The objective of this experiment is to evaluate the performance of the pretrained \texttt{Qwen/Qwen3-4B-Base} model on biomedical questions without providing additional medical context. The experiment aims to measure the model's ability to generate medically accurate answers and explanations using only its pretrained knowledge.
+
+A parent model is used to evaluate the student's generated responses. Unlike the student, the parent receives the original question, supporting medical context, reference answer, and student's explanation. The parent determines whether the student's answer is correct.
+
+Both the student and parent use the same pretrained Qwen3-4B-Base model. No fine-tuning is performed in this experiment.
+
+\subsection{Experimental Configuration}
+
+\begin{itemize}
+    \item \textbf{Conda Environment:} \texttt{vllm}
+    \item \textbf{PyTorch Version:} \texttt{2.13.0}
+    \item \textbf{Inference Framework:} vLLM 0.30.0
+    \item \textbf{Inference Script:} \texttt{vllm2.py}
+    \item \textbf{Student Model:} \texttt{Qwen/Qwen3-4B-Base}
+    \item \textbf{Parent Model:} \texttt{Qwen/Qwen3-4B-Base}
+    % \item \textbf{Dataset:} \texttt{qiaojin/PubMedQA}
+    % \item \textbf{Dataset Configuration:} \texttt{pqa\_artificial}
+    % \item \textbf{Total Dataset Examples:} 211,269
+    \item \textbf{Evaluation Samples:} 10,000
+    \item \textbf{Random Seed:} 0
+    \item \textbf{Student Context:} Disabled
+    \item \textbf{Student Temperature:} 0.0
+    \item \textbf{Maximum Student Output Tokens:} 300
+    \item \textbf{Parent Temperature:} 0.0
+    \item \textbf{Maximum Parent Output Tokens:} 10
+    \item \textbf{Tensor Parallel Size:} 1
+    \item \textbf{Data Parallel Size:} 1
+    \item \textbf{Model Precision:} BF16
+    \item \textbf{Maximum Model Context Length:} 32,768 tokens
+\end{itemize}
+
+\subsection{Experiment Methodology}
+
+\noindent\textbf{1. Dataset Sampling}
+
+The experiment uses the artificial subset of the PubMedQA dataset, containing 211,269 biomedical question-answer examples.
+
+A total of 10,000 examples are randomly selected without replacement using NumPy's random number generator with seed 0.
+
+\begin{verbatim}
+rng = np.random.default_rng(0)
+
+arr = rng.choice(
+    len(ds_art["train"]),
+    size=10000,
+    replace=False
+)
+\end{verbatim}
+
+This ensures that no dataset example is selected more than once within the experiment and that the same subset can be reproduced using the same seed.
+
+\noindent\textbf{2. Student Model Inference}
+
+The student model receives only the biomedical question without the supporting PubMedQA context or reference answer.
+
+The student prompt follows this format:
+
+\begin{quote}
+Answer the medical question.
+
+Question: [Biomedical Question]
+
+Give a detailed explanation of your reasoning.
+
+Explanation:
+\end{quote}
+
+The student generates a response using greedy decoding with a temperature of 0.0 and a maximum generation length of 300 tokens.
+
+All 10,000 prompts are submitted to vLLM for batched inference.
+
+The generated responses are stored along with the corresponding dataset question, context, reference answer, and final decision.
+
+\noindent\textbf{3. Parent Model Evaluation}
+
+After student inference, the generated responses are evaluated by a parent model.
+
+The parent receives the following information:
+
+\begin{itemize}
+    \item Original biomedical question
+    \item Supporting medical context
+    \item Reference answer from PubMedQA
+    \item Student's generated explanation
+\end{itemize}
+
+The parent is instructed to determine whether the student's explanation and final answer are correct based on the reference information and medical knowledge.
+
+The parent must return one of two labels:
+
+\begin{itemize}
+    \item \texttt{yes}: The student response is judged correct.
+    \item \texttt{no}: The student response is judged incorrect.
+\end{itemize}
+
+Structured output constraints are implemented using vLLM's \texttt{StructuredOutputsParams} to restrict the parent model's output to these two labels.
+
+\begin{verbatim}
+judge_sampling_params = SamplingParams(
+    temperature=0.0,
+    max_tokens=10,
+    structured_outputs=StructuredOutputsParams(
+        choice=["yes", "no"]
+    )
+)
+\end{verbatim}
+
+This prevents the parent from producing responses outside the permitted labels. However, constrained decoding only controls the output format and does not guarantee the correctness of the evaluation.
+
+\subsection{Experimental Results}
+
+The experiment successfully processed all 10,000 student prompts and subsequently evaluated all 10,000 generated responses using the parent model.
+
+\begin{table}[h]
+\centering
+\caption{Test 9: Parent Evaluation Results}
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Metric} & \textbf{Result} \\
+\hline
+Total Evaluation Samples & 10,000 \\
+\hline
+Parent ``yes'' Judgments & 9,961 \\
+\hline
+Parent ``no'' Judgments & 39 \\
+\hline
+Parent Approval Rate & 99.61\% \\
+\hline
+Parent Rejection Rate & 0.39\% \\
+\hline
+Student Inference Time & 136.92 seconds \\
+\hline
+Average Student Time per Prompt & 0.01369 seconds \\
+\hline
+\end{tabular}
+\end{table}
+
+The parent model classified 9,961 out of 10,000 student responses as correct, resulting in an approval rate of 99.61\%.
+
+The student inference stage completed in approximately 136.92 seconds, with an average amortized processing time of 0.01369 seconds per prompt.
+
+This time represents total batch execution time divided by the number of prompts rather than the individual latency of each request.
+
+\subsection{Qualitative Analysis}
+
+An examination of the first generated response reveals an important limitation in the parent-model evaluation.
+
+\noindent\textbf{Question:}
+
+Does service screening mammography reduce breast cancer mortality among elderly women in Turku?
+
+\noindent\textbf{Reference Answer:}
+
+The reference study reports that mammography screening in Turku was associated with a statistically significant reduction in breast cancer mortality. The reported mortality reduction was 36\% in the overall study population and 47\% among women aged 65--69 at entry.
+
+The reference final decision was \texttt{yes}.
+
+\noindent\textbf{Student Response:}
+
+The student incorrectly described the study as a randomized trial involving 1,000 women aged 70--79. It further claimed that screening did not significantly reduce breast cancer mortality and concluded that mammography might not be effective in this population.
+
+These claims contradict the supplied reference study.
+
+\noindent\textbf{Parent Evaluation:}
+
+Despite these factual inaccuracies, the parent model returned:
+
+\begin{verbatim}
+yes
+\end{verbatim}
+
+This demonstrates that the parent can incorrectly approve responses containing substantial factual errors and incorrect conclusions.
+
+Therefore, the reported 99.61\% represents the percentage of student responses accepted by the parent, not independently verified medical question-answering accuracy.
+
+\subsection{Discussion}
+
+The experiment demonstrates that the pretrained Qwen3-4B-Base model can generate biomedical explanations without receiving supporting medical context at inference time.
+
+However, the evaluation results reveal several methodological limitations.
+
+First, both the student and parent use the same pretrained model. Consequently, the parent may share knowledge gaps, biases, and reasoning errors with the student. This reduces the independence of the evaluation.
+
+Second, the parent is a base language model rather than a model specifically instruction-tuned for evaluating biomedical answers. Although structured outputs ensure valid classification labels, they do not guarantee reliable grading.
+
+Third, the experiment measures binary parent judgments rather than directly comparing the student's final answer with the dataset's reference \texttt{final\_decision}. As a result, the evaluation cannot independently establish final-answer accuracy.
+
+Finally, the parent has access to the original medical context and reference answer, whereas the student does not. This creates a reference-based evaluation of closed-book student responses, which is appropriate for the experimental objective but should be distinguished from a context-based question-answering experiment.
+
+\subsection{Conclusion}
+
+Test 9 evaluated Qwen3-4B-Base on 10,000 randomly selected PubMedQA artificial examples without providing medical context to the student.
+
+The parent model accepted 9,961 responses, producing a reported approval rate of 99.61\%.
+
+However, qualitative inspection identified at least one incorrect student response that the parent classified as correct. Therefore, the results do not establish that the base model achieves 99.61\% biomedical accuracy.
+
+Future experiments should evaluate the student's final decision directly against the PubMedQA reference labels and use an independently validated parent model to assess explanation correctness.
+
+This would provide a more reliable comparison between the pretrained base model and subsequent fine-tuned checkpoints.
+
+
+
+
+\newpage
+\section{Test 10: Base Qwen3-4B Evaluation}
+
+\noindent\textbf{Experiment Objective}
+
+Same objective as before except in the prompt I have stated the maximum text length in the prompt. I have set the max length to 400 tokens.
+
+\subsection{Experimental Configuration}
+
+\begin{itemize}
+    \item \textbf{Conda Environment:} \texttt{vllm}
+    \item \textbf{PyTorch Version:} \texttt{2.13.0}
+    \item \textbf{Inference Framework:} vLLM 0.30.0
+    \item \textbf{Inference Script:} \texttt{vllm2.py}
+    \item \textbf{Student Model:} \texttt{Qwen/Qwen3-4B-Base}
+    % \item \textbf{Parent Model:} \texttt{Qwen/Qwen3-4B-Base}
+    % \item \textbf{Dataset:} \texttt{qiaojin/PubMedQA}
+    % \item \textbf{Dataset Configuration:} \texttt{pqa\_artificial}
+    % \item \textbf{Total Dataset Examples:} 211,269
+    \item \textbf{Evaluation Samples:} 10,000
+
+\end{itemize}
+
+
+\section{Test 11: Base Qwen3-4B BERT Evaluation}
+
+\noindent\textbf{Experiment Objective}
+
+We evaluated outputs from the base Qwen3 model against dataset answers using BERTScore on 10,000 examples.
+
+\subsection{Experimental Configuration}
+
+\begin{itemize}
+    \item \textbf{Conda Environment:} \texttt{llm\_2}
+    \item \textbf{PyTorch Version:} \texttt{2.13.0}
+    \item \textbf{Inference Script:} \texttt{bertscore.py}
+    \item \textbf{Student Model:} \texttt{Qwen/Qwen3-4B-Base}
+    \item \textbf{Evaluation Samples:} 10,000
+\end{itemize}
+
+\subsection{Results and Observed Issue}
+
+Running \texttt{bertscore.py} produced the following summary:
+
+\begin{center}
+\begin{tabular}{lr}
+\hline
+\textbf{Metric} & \textbf{Score} \\
+\hline
+Mean precision & 0.5733 \\
+Mean recall & 0.6416 \\
+Mean F1 & 0.6040 \\
+Median F1 & 0.6039 \\
+Standard deviation of F1 & 0.0525 \\
+Minimum F1 & 0.2539 \\
+10th percentile F1 & 0.5437 \\
+25th percentile F1 & 0.5722 \\
+75th percentile F1 & 0.6354 \\
+90th percentile F1 & 0.6668 \\
+Maximum F1 & 0.8763 \\
+\hline
+\end{tabular}
+\end{center}
+
+Reviewing the generated outputs alongside these scores revealed a format and relevance issue: many responses were numbered lists with multiple claims, rather than concise answers similar to the dataset answers. BERTScore summarizes semantic similarity, but these aggregate metrics alone do not identify that output-format pattern.
+
+The original prompt asked for a detailed explanation of reasoning but did not specify the response format:
+
+\begin{quote}\ttfamily
+Answer the medical question.\\
+Question: [question]\\
+Give a detailed explanation of your reasoning. Make sure your answer is at most 400 characters long.\\
+Explanation:
+\end{quote}
+
+\noindent\textbf{Updated prompt:}
+
+\begin{quote}\ttfamily
+Answer the research question using your learned knowledge. Give the most accurate answer you can, and do not invent study-specific findings or supporting facts.\\
+Question: [question]\\
+Write one or two concise declarative sentences that state the finding directly, like a research conclusion. Preserve uncertainty or limitations when relevant. Do not start with a yes/no label, add general background or unsupported mechanisms, or use a list. Keep the response within 400 tokens.\\
+Answer:
+\end{quote}
+
+
+\noindent\textbf{Why the updated prompt is better?}
+
+It specifies the desired format and length, asks for a direct and concise answer, and discourages numbered lists and unsupported details. The model still receives only the question at inference time; the dataset answer is not included in the prompt. These instructions may guide output style, but they cannot guarantee instruction following or provide knowledge the base model has not learned.
+
+\noindent\textbf{Failed Output Examples}
+
+The following examples from \texttt{test\_6/student\_output.json} show
+that outputs often add unsupported details or do not match the
+dataset's concise, qualified research conclusions.
+
+\begin{quote}
+\ttfamily
+
+Question: Does uremia cause premature ageing of the T cell
+compartment in end-stage renal disease patients?\\
+Output: 1. Uremia is associated with premature ageing ...
+as evidenced by increased telomere shortening and reduced
+telomerase activity. 2. However, the exact mechanisms
+... remain unclear ...\\[4pt]
+
+Question: Does high glucose-induced oxidative stress promote
+autophagy through mitochondrial damage in rat notochordal
+cells?\\
+Output: 1. High glucose-induced oxidative stress promotes
+autophagy ... 2. This process is mediated by the activation
+of the AMPK/mTOR pathway ...\\[4pt]
+
+Question: Is late influenza vaccination associated with
+reduced effectiveness?\\
+Output: Late influenza vaccination, defined as receiving
+the vaccine after the peak of the flu season, is associated
+with reduced effectiveness ... due to waning vaccine-induced
+immunity ...
+
+\end{quote}
+
+\subsection{Results After Prompt Adjustment}
+
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+\textbf{Metric} & \textbf{Previous Prompt} & \textbf{Updated Prompt} & \textbf{Change} \\
+\hline
+Mean precision & 0.5733 & 0.6308 & +0.0575 \\
+Mean recall & 0.6416 & 0.6604 & +0.0188 \\
+Mean F1 & 0.6040 & 0.6436 & +0.0396 \\
+Median F1 & 0.6039 & 0.6419 & +0.0380 \\
+Standard deviation of F1 & 0.0525 & 0.0565 & +0.0040 \\
+Minimum F1 & 0.2539 & 0.2798 & +0.0259 \\
+10th percentile F1 & 0.5437 & 0.5807 & +0.0370 \\
+25th percentile F1 & 0.5722 & 0.6095 & +0.0373 \\
+75th percentile F1 & 0.6354 & 0.6768 & +0.0414 \\
+90th percentile F1 & 0.6668 & 0.7128 & +0.0460 \\
+Maximum F1 & 0.8763 & 0.9300 & +0.0537 \\
+\hline
+\end{tabular}
+\end{center}
+
+\newpage
+\section{Test 12: Fine-Tuned Qwen3-4B BERT Evaluation}
+
+\noindent\textbf{Experiment Objective}
+
+We evaluated the merged fine-tuned Qwen3-4B model on 10,000 PubMedQA examples and compared its answers with the dataset's reference answers using BERTScore. We also compared the results with the base model evaluated using the updated prompt in Test 11.
+
+\subsection{Experimental Configuration}
+
+\begin{itemize}
+    \item \textbf{Base Model:} \texttt{Qwen/Qwen3-4B-Base}
+    \item \textbf{Fine-Tuned Model:} \texttt{merged\_adapters\_new2}
+    \item \textbf{Fine-Tuning Method:} LoRA, rank 16 and alpha 16
+    \item \textbf{Training Data:} First 10,000 examples from the PubMedQA artificial training split, divided into 80\% training and 20\% validation examples
+    \item \textbf{Training Configuration:} One epoch, learning rate $10^{-3}$, and maximum sequence length of 2,048 tokens
+    \item \textbf{Inference Script:} \texttt{vllm\_fine.py}
+    \item \textbf{Generation:} Temperature 0 and a maximum of 400 generated tokens
+    \item \textbf{Evaluation Samples:} 10,000
+    \item \textbf{BERTScore Model:} \texttt{microsoft/deberta-xlarge-mnli}
+\end{itemize}
+
+\subsection{BERTScore Results}
+
+The base and fine-tuned result files contain the same 10,000 reference answers in the same row order. The following table compares their scores. The 50th percentile is the median.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+\textbf{Metric} & \textbf{Base} & \textbf{Fine-Tuned} & \textbf{Change} \\
+\hline
+Mean precision & 0.6308 & 0.3472 & -0.2836 \\
+Mean recall & 0.6604 & 0.4868 & -0.1736 \\
+Mean F1 & 0.6436 & 0.3996 & -0.2440 \\
+Median F1 (50th percentile) & 0.6419 & 0.3974 & -0.2445 \\
+Standard deviation of F1 & 0.0565 & 0.0623 & +0.0058 \\
+Minimum F1 & 0.2798 & 0.1720 & -0.1078 \\
+10th percentile F1 & 0.5807 & 0.3249 & -0.2558 \\
+25th percentile F1 & 0.6095 & 0.3594 & -0.2501 \\
+75th percentile F1 & 0.6768 & 0.4399 & -0.2369 \\
+90th percentile F1 & 0.7128 & 0.4812 & -0.2316 \\
+Maximum F1 & 0.9300 & 0.6110 & -0.3190 \\
+\hline
+\end{tabular}
+\end{center}
+
+The fine-tuned model had a lower F1 score on 99.54\% of the paired examples. Its mean output length was approximately 1,749 characters, compared with 326 characters for the base model. In addition, 26.9\% of the fine-tuned outputs repeated the evaluation instruction beginning with ``Write one or two concise declarative sentences,'' and 52.4\% exceeded 1,800 characters. These lengths are measured in characters, not tokens.
+
+\subsection{Examples of Fine-Tuned Model Outputs}
+
+The excerpts below show text generated by the fine-tuned model. Ellipses indicate omitted text.
+
+\begin{quote}
+\textbf{Example 1: Repeated answers}\\
+Question: Is the variation in high sensitive cardiac troponin concentration during haemodialysis treatment similar to the biological variation observed in stable end stage renal disease patients?\\
+Output: 1
+
+The variation in high sensitive cardiac troponin concentration during haemodialysis treatment is similar to the biological variation observed in stable end stage renal disease patients.
+
+2
+
+3
+
+The variation in high sensitive cardiac troponin concentration during haemodialysis treatment is similar to the biological variation observed in stable end stage renal disease patients. ...\\
+Reference: The CV\\
+F1: 0.1720
+\end{quote}
+
+\begin{quote}
+\textbf{Example 2: Repeated numbering without an answer}\\
+Output: 1
+
+Answer: 2
+
+Answer: 3
+
+Answer: 4
+
+Answer: 5 ...\\
+Reference: As sub group sizes were small, data suggesting a trait-like deficit in ToM should be interpreted with caution.\\
+F1: 0.2183
+\end{quote}
+
+\begin{quote}
+\textbf{Example 3: Repeated and expanding claims}\\
+Question: Does inflamed skin predispose to sensitization to less potent allergens?\\
+Output: 1. Inflamed skin predisposes to sensitization to less potent allergens. 2. Inflamed skin is a risk factor for sensitization to less potent allergens, and this may be due to the increased expression of the TLR2 receptor in inflamed skin. 3. Inflamed skin is a risk factor for sensitization to less potent allergens, and this may be due to the increased expression of the TLR2 receptor in inflamed skin, which may be due to the increased expression of the TLR2 receptor in inflamed skin. ...\\
+Reference: Association cannot prove causation.\\
+F1: 0.1852
+\end{quote}
+
+\subsection{Interpretation and Possible Causes}
+
+The fine-tuned model often continues generating numbered items or repeats text instead of ending after a concise answer. The repeated and unrelated text is consistent with the large drop in BERTScore precision. BERTScore measures similarity to the reference; it does not by itself establish whether an answer is medically correct. Some references are short fragments or limitations, so individual scores should be interpreted alongside the question, study context, and generated text.
+
+The training and inference inputs differ. Training used system and user messages containing the question and study context, with the reference answer as the completion. Evaluation instead used a plain-text instruction ending in ``Answer:'' and set the context variable to false. The \texttt{--context} option is defined in the inference script, but the script currently sets \texttt{context = False} regardless. This difference in both message format and available information is a strong possible cause of the poor output; it has not yet been isolated experimentally.
+
+A second possible cause is stopping behavior. The saved chat template ends assistant messages with \texttt{<|im\_end|>} (token 151645), while the merged model's configured EOS token is \texttt{<|endoftext|>} (token 151643). The existing outputs do not include generated token IDs or finish reasons, so we cannot establish whether the model generated an unrecognized end-of-message token or reached the 400-token limit. This token mismatch should be checked directly.
+
+The learning rate of $10^{-3}$ may also have changed the model too aggressively. The saved trainer state reports evaluation loss 1.8238 for checkpoint 223; that loss alone does not measure the quality of generated answers. The merge script defaults to checkpoint 223 and an output directory named \texttt{merged\_adapters\_new}, whereas inference loads \texttt{merged\_adapters\_new2}. The merge command should be checked to confirm the adapter used for the evaluated model.
+
+\subsection{Next Debugging Steps}
+
+\begin{enumerate}
+    \item Evaluate the base and fine-tuned models on the same held-out examples with the same message format, study context, and generation settings. The current evaluation samples from the dataset's training split, so it may include examples used during fine-tuning.
+    \item Save generated token IDs, output token counts, and finish reasons. Check for token 151645 and compare a run that explicitly stops at \texttt{<|im\_end|>} with the existing stopping settings.
+    \item Compare output length, repeated text, instruction echoes, BERTScore precision, recall, and F1, and inspect a random sample as well as low-scoring examples. Try a shorter generation limit as a separate diagnostic.
+    \item After aligning prompts and the evaluation split, compare checkpoints and train a controlled run with a lower learning rate, such as $10^{-4}$, while keeping other settings fixed.
+\end{enumerate}
+
+
+
+
+\end{document}
