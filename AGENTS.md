@@ -10,6 +10,12 @@ This document contains the research objectives, dataset definitions,
 evaluation methodology, previous experimental findings, and
 development guidelines.
 
+Always use `book.pdf` to help me understand learn LLM Models. If there is a problem that I can facing 
+and there is some section in this book that will help solve that problem, then make sure to provide me the sections of the book to read. 
+
+Use `project-context.md` for information on what the previous Codex said to me.
+
+
 ## Primary Objective
 
 Improve Qwen3-4B biomedical question-answering performance through
@@ -46,3 +52,4 @@ Evaluate semantic similarity, factual correctness, contextual
 grounding, output formatting, and computational efficiency.
 
 Refer to research.tex for the complete evaluation methodology.
+
