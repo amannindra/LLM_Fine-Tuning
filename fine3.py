@@ -23,7 +23,7 @@ data_size = 10000
 test = ds_art['train'][:data_size]
 print(f"Type test: {type(test)}, Keys: {test.keys()}, len(test.values()): {len(test)}")
 # mtrain  = test["train"]
-new_dict = []
+
 
 # print("context::::::::",type(test["context"][0]), "length: ", len(test["context"][0]))
 
@@ -39,6 +39,8 @@ new_dict = []
 #     L += i 
 # print(f'context: {L}')
 # sys.exit()
+
+new_dict = []
 
 for i in range(data_size):
     question = test["question"][i]
@@ -67,18 +69,28 @@ for i in range(data_size):
 
     new_dict.append(message)
     
+repo_id = 'Qwen/Qwen3-4B-Base'
+tokenizer = AutoTokenizer.from_pretrained(
+   repo_id
+)
 
-# print(new_dict)
 
-dataset = Dataset.from_list(new_dict)
+text = tokenizer.apply_chat_template(
+    new_dict,
+    tokenize=False,
+    add_generation_prompt=False
+)
+
+dataset = Dataset.from_list(text)
 split = dataset.train_test_split(
     test_size=0.2,
     seed=42
 )
+
 train_data = split["train"]
 test_data = split["test"]
 
-
+print(f"train_data: {train_data[:4]}, test_data: {test_data[:4]}")
 
 bnb_config = BitsAndBytesConfig(
    load_in_4bit=True,
@@ -86,9 +98,19 @@ bnb_config = BitsAndBytesConfig(
    bnb_4bit_use_double_quant=True,
    bnb_4bit_compute_dtype=torch.float16
 )
-repo_id = 'Qwen/Qwen3-4B-Base'
+
+
 model = AutoModelForCausalLM.from_pretrained(
    repo_id, device_map="cuda:0", quantization_config=bnb_config
 )
+
+peft_config = LoraConfig(
+   r=8,
+   lora_alpha=32,
+   target_modules="all-linear",
+   lora_dropout=0.05,
+   bias="none",
+   task_type="CAUSAL_LM",
+   )
 
 print(f"Model: {model}")
