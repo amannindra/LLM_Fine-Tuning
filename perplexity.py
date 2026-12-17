@@ -17,10 +17,15 @@ end = perf_counter()
 
 elapsed = end - start
 print(f"Executed in: {elapsed:.6f} seconds")
-print("fine2.py Imports Loaded")
+print("Perplexity.py Imports Loaded")
 
 
+start = perf_counter()
 ds_art, __, __ = load_data()
+end = perf_counter()
+print(f"Executed in: {elapsed:.6f} seconds")
+print("Perplexity.py Imports Loaded")
+
 data_size = 10
 
 test = ds_art['train'][:data_size]
@@ -29,6 +34,7 @@ print(f"Type test: {type(test)}, Keys: {test.keys()}, len(test.values()): {len(t
 import torch
 
 def format_sample(example):
+    print(f"example: {example}")
     return f"###Question: {example['instruction']}\n###Answer: {example['output']}"
 
 
