@@ -26,7 +26,7 @@ end = perf_counter()
 print(f"Executed in: {elapsed:.6f} seconds")
 print("Perplexity.py Imports Loaded")
 
-data_size = 10
+data_size = 1000
 
 test = ds_art['train'].select(range(data_size))
 
@@ -53,8 +53,13 @@ bnb_config = BitsAndBytesConfig(
    bnb_4bit_compute_dtype=torch.float16
 )
 
+if torch.cuda.is_available():
+    device = torch.device("cuda")
+else:
+    device = torch.device("cpu")
+
 model = AutoModelForCausalLM.from_pretrained(
-   repo_id, device_map="cuda:0", quantization_config=bnb_config
+   repo_id, device_map=device, quantization_config=bnb_config
 )
 
 def calculate_sequence_ppl(text):
