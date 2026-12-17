@@ -81,6 +81,8 @@ for i, example in tqdm(enumerate(test)):
     formatted_text = format_sample(example)
     ppl = calculate_sequence_ppl(formatted_text)
     recorded_perplexity.append(ppl)
+    if i % 100 == 0:
+        print(f"Processed {i} samples, Current Perplexity: {ppl:.4f}")
 
 p_avg = sum(recorded_perplexity) / len(recorded_perplexity)
 variance = sum((x - p_avg) ** 2 for x in recorded_perplexity) / len(recorded_perplexity)
