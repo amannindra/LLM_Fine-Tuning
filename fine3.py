@@ -99,14 +99,13 @@ bnb_config = BitsAndBytesConfig(
    bnb_4bit_compute_dtype=torch.float16
 )
 
-
 model = AutoModelForCausalLM.from_pretrained(
    repo_id, device_map="cuda:0", quantization_config=bnb_config
 )
 
 peft_config = LoraConfig(
-   r=8,
-   lora_alpha=32,
+   r=16, 
+   lora_alpha=32, # common practice is to set lora_alpha = r * 2
    target_modules="all-linear",
    lora_dropout=0.05,
    bias="none",
