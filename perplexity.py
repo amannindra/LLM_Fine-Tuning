@@ -29,7 +29,10 @@ print("Perplexity.py Imports Loaded")
 data_size = 10
 
 test = ds_art['train'][:data_size]
-print(f"Type test: {type(test)}, Keys: {test.keys()}, len(test.values()): {len(test)}")
+
+print(f"First: {test[0]}")
+print(f"test[0].keys(): {test[0].keys()}")
+# print(f"Type test: {type(test)}, Keys: {test.keys()}, len(test.values()): {len(test)}")
 
 import torch
 
