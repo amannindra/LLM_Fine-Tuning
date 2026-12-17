@@ -42,6 +42,7 @@ def format_sample(example):
 
 
 repo_id = 'Qwen/Qwen3-4B-Base'
+repo_id = "google/gemma-4-E2B"
 tokenizer = AutoTokenizer.from_pretrained(
    repo_id
 )
