@@ -37,7 +37,7 @@ print(f"test[0].keys(): {test[0].keys()}")
 import torch
 
 def format_sample(example):
-    print(f"example: {example}")
+    # print(f"example: {example}")
     return f"###Question: {example['question']}\n###Answer: {example['long_answer']}"
 
 
@@ -81,8 +81,8 @@ for i, example in tqdm(enumerate(test)):
     formatted_text = format_sample(example)
     ppl = calculate_sequence_ppl(formatted_text)
     recorded_perplexity.append(ppl)
-    if i % 100 == 0:
-        print(f"Processed {i} samples, Current Perplexity: {ppl:.4f}")
+    # if i % 100 == 0:
+    #     print(f"Processed {i} samples, Current Perplexity: {ppl:.4f}")
 
 p_avg = sum(recorded_perplexity) / len(recorded_perplexity)
 variance = sum((x - p_avg) ** 2 for x in recorded_perplexity) / len(recorded_perplexity)
