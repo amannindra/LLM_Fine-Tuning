@@ -28,9 +28,9 @@ print("Perplexity.py Imports Loaded")
 
 data_size = 10
 
-test = ds_art['train'][:data_size]
+test = ds_art['train'].select(range(data_size))
 
-print(f"First: {test[0]}")
+print("First:", test[0])
 print(f"test[0].keys(): {test[0].keys()}")
 # print(f"Type test: {type(test)}, Keys: {test.keys()}, len(test.values()): {len(test)}")
 
@@ -38,7 +38,7 @@ import torch
 
 def format_sample(example):
     print(f"example: {example}")
-    return f"###Question: {example['instruction']}\n###Answer: {example['output']}"
+    return f"###Question: {example['question']}\n###Answer: {example['long_answer']}"
 
 
 repo_id = 'Qwen/Qwen3-4B-Base'
